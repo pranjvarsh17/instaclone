@@ -19,17 +19,37 @@ router.get("/login", function (req, res) {
   res.render("login", { footer: false });
 });
 
-router.get("/like/:postid", async function (req, res) {
-  const post = await postModel.findOne({ _id: req.params.postid });
-  const user = await userModel.findOne({ username: req.session.passport.user });
-  if (post.like.indexOf(user._id) === -1) {
-    post.like.push(user._id);
-  } else {
-    post.like.splice(post.like.indexOf(user._id), 1);
+router.get("/like/post/:id", async function (req, res) {
+  try {
+    const post = await postModel.findById(req.params.id);
+    const user = await userModel.findOne({ username: req.session.passport.user });
+
+    const userId = user._id.toString();
+    const index = post.like.map(id => id.toString()).indexOf(userId);
+
+    let liked;
+    if (index === -1) {
+      post.like.push(user._id);
+      liked = true;
+    } else {
+      post.like.splice(index, 1);
+      liked = false;
+    }
+
+    await post.save();
+
+    res.json({ 
+      success: true, 
+      liked, 
+      count: post.like.length 
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false, error: "Something went wrong" });
   }
-  await post.save();
-  res.json(post);
 });
+
+
 
 router.get("/feed", isLoggedIn, async function (req, res) {
   let user = await userModel
@@ -203,7 +223,7 @@ router.post(
 
 // POST
 
-router.post("/register", function (req, res) {
+router.post("/register", function (req, res,next) {
   const user = new userModel({
     username: req.body.username,
     email: req.body.email,

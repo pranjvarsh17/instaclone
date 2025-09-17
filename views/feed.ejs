@@ -50,15 +50,22 @@
               src="/images/uploads/<%= post.picture %>" alt="">
           </div>
           <div class="options w-full px-4 flex justify-between items-center text-[1.4rem]">
-            <div class="flex gap-3 mt-2">
-              <% if(post.like.indexOf(user._id)===-1){ %>
-                <i class="heart ri-heart-3-line"></i>
-                <% } else { %>
-                  <i class="heart ri-heart-3-fill text-red-500"></i>
-                  <% } %>
-                    <i class="ri-chat-3-line"></i>
-                    <i class="ri-share-circle-line"></i>
-            </div>
+  <div class="flex gap-3 mt-2">
+    <% if (post.like.map(id => id.toString()).indexOf(user._id.toString()) === -1) { %>
+      <i class="heart ri-heart-3-line cursor-pointer" data-postid="<%= post._id %>"></i>
+    <% } else { %>
+      <i class="heart ri-heart-3-fill text-red-500 cursor-pointer" data-postid="<%= post._id %>"></i>
+    <% } %>
+
+    <!-- 👍 Like count -->
+    <span class="like-count" data-postid="<%= post._id %>"><%= post.like.length %></span>
+
+    <i class="ri-chat-3-line"></i>
+    <i class="ri-share-circle-line"></i>
+  </div>
+</div>
+
+
             <% if(user.saved.indexOf(post.id)===-1){ %>
               <i data-postid="<%= post.id %>" class="save ri-bookmark-line"></i>
               <% } else { %>
@@ -182,6 +189,34 @@
         }
       })
   </script>
+
+<script>
+document.querySelectorAll(".heart").forEach(heart => {
+  heart.addEventListener("click", async () => {
+    const postId = heart.getAttribute("data-postid");
+
+    try {
+      let res = await fetch(`/like/post/${postId}`, { method: "GET" });
+      let data = await res.json();
+
+      if (data.success) {
+        // Toggle heart icon
+        heart.classList.toggle("ri-heart-3-line", !data.liked);
+        heart.classList.toggle("ri-heart-3-fill", data.liked);
+        heart.classList.toggle("text-red-500", data.liked);
+
+        // Update like count
+        const countSpan = document.querySelector(`.like-count[data-postid="${postId}"]`);
+        if (countSpan) {
+          countSpan.innerText = data.count;
+        }
+      }
+    } catch (err) {
+      console.error("Error liking post:", err);
+    }
+  });
+});
+</script>
 
 
   <% include ./partials/footer.ejs %>
